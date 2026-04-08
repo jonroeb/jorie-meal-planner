@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cozy Meal Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #fbe7f4;
+      --glass: rgba(255, 255, 255, 0.7);
+      --accent: #ff6fa8;
+      --accent-soft: #ffc1da;
+      --text: #3b2b3b;
+      --danger: #ff4b6e;
+      --shadow-soft: 0 18px 40px rgba(0,0,0,0.12);
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --transition-slow: 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top left, #ffd1e8, #fbe7f4 40%, #f7d9ff 80%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      color: var(--text);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      padding: 16px 18px;
+      border: 1px solid rgba(255,255,255,0.8);
+      transition: transform var(--transition-slow), box-shadow var(--transition-slow), background var(--transition-slow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .icon-btn {
+      border: none;
+      background: rgba(255,255,255,0.8);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background var(--transition-slow), transform var(--transition-slow), box-shadow var(--transition-slow);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .icon-btn:hover {
+      background: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px rgba(0,0,0,0.12);
+    }
+
+    .icon-btn.danger {
+      background: #ffe3eb;
+      color: var(--danger);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(255,255,255,0.9);
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+    }
+
+    .pill span {
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    .meal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .meal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.9);
+      cursor: pointer;
+      transition: background var(--transition-slow), transform var(--transition-slow), box-shadow var(--transition-slow);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.06);
+    }
+
+    .meal-item:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+    }
+
+    .meal-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meal-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .meal-meta {
+      font-size: 0.78rem;
+      opacity: 0.7;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .meal-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: rgba(0,0,0,0.35);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 999px;
+      transition: background var(--transition-slow), color var(--transition-slow), transform var(--transition-slow);
+    }
+
+    .delete-btn:hover {
+      background: rgba(255,255,255,0.9);
+      color: var(--danger);
+      transform: translateY(-1px);
+    }
+
+    .add-btn-main {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      left: 18px;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .add-btn-main button {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 260px;
+      padding: 14px 18px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: linear-gradient(135deg, #ff8fb8, #ff6fa8);
+      color: white;
+      font-weight: 600;
+      font-size: 0.98rem;
+      box-shadow: 0 18px 40px rgba(255, 111, 168, 0.55);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform var(--transition-slow), box-shadow var(--transition-slow), filter var(--transition-slow);
+    }
+
+    .add-btn-main button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 60px rgba(255, 111, 168, 0.7);
+      filter: brightness(1.03);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: rgba(255,255,255,0.6);
+      transition: background var(--transition-slow), transform var(--transition-slow), box-shadow var(--transition-slow);
+    }
+
+    .tab.active {
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+      transform: translateY(-1px);
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.9);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: rgba(255,255,255,0.9);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.06);
+      outline: none;
+      transition: box-shadow var(--transition-slow), transform var(--transition-slow), border-color var(--transition-slow), background var(--transition-slow);
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--accent-soft);
+      box-shadow: 0 14px 32px rgba(255,111,168,0.25);
+      transform: translateY(-1px);
+      background: #ffffff;
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .wizard-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 8px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+      transition: transform var(--transition-slow), box-shadow var(--transition-slow), background var(--transition-slow), color var(--transition-slow);
+    }
+
+    .btn.secondary {
+      background: rgba(255,255,255,0.9);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #ff8fb8, #ff6fa8);
+      color: white;
+    }
+
+    .btn.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 36px rgba(255,111,168,0.6);
+    }
+
+    .btn.secondary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.12);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.9);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.06);
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-row span {
+      font-size: 0.9rem;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.18);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-slow);
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-content {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .grocery-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .grocery-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.95);
+      font-size: 0.9rem;
+    }
+
+    .grocery-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: rgba(255,255,255,0.8);
+      cursor: pointer;
+      transition: background var(--transition-slow), transform var(--transition-slow), box-shadow var(--transition-slow);
+    }
+
+    .chip.active {
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+      transform: translateY(-1px);
+      font-weight: 600;
+    }
+
+    @media (min-width: 768px) {
+      .app {
+        padding-top: 32px;
+      }
+      .card {
+        padding: 18px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="card-header">
+        <div class="title">Meals for Mom 💗</div>
+        <div style="display:flex; gap:8px;">
+          <button class="icon-btn" id="trashBtn">🗑️ Trash</button>
+        </div>
+      </div>
+      <div class="category-chips" id="categoryChips"></div>
+      <div class="meal-list" id="mealList"></div>
+      <div style="font-size:0.8rem; opacity:0.6; margin-top:6px;" id="emptyHint">
+        No meals yet. Tap “Add Meal” to start her cozy menu.
+      </div>
+    </div>
+  </div>
+
+  <div class="add-btn-main">
+    <button id="openWizardBtn">＋ Add Meal</button>
+  </div>
+
+  <!-- Add/Edit Wizard -->
+  <div class="overlay" id="wizardOverlay">
+    <div class="overlay-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="title" id="wizardTitle">New Meal</div>
+          <button class="icon-btn secondary" id="closeWizardBtn">✕ Close</button>
+        </div>
+        <div class="tabs">
+          <div class="tab active" data-step="0">Description</div>
+          <div class="tab" data-step="1">Ingredients</div>
+          <div class="tab" data-step="2">Finalize</div>
+        </div>
+        <div id="wizardStep0">
+          <div class="field">
+            <label>Meal name</label>
+            <input type="text" id="mealNameInput" placeholder="e.g. Sunday Roast, Chicken Alfredo" />
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea id="mealDescInput" placeholder="What is this meal? Any notes for Mom?"></textarea>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <select id="mealCategoryInput">
+              <option value="Beef">Beef</option>
+              <option value="Chicken">Chicken</option>
+              <option value="Pork">Pork</option>
+              <option value="Pasta">Pasta</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Misc">Misc</option>
+            </select>
+          </div>
+        </div>
+        <div id="wizardStep1" style="display:none;">
+          <div class="field">
+            <label>Ingredients</label>
+            <input type="text" id="ingredientInput" placeholder="Type ingredient and press Enter or comma" />
+          </div>
+          <div class="pill-row" id="ingredientPills"></div>
+          <div style="font-size:0.78rem; opacity:0.7;">
+            You can skip this step if you want. Each ingredient becomes a grocery item.
+          </div>
+        </div>
+        <div id="wizardStep2" style="display:none;">
+          <div class="checkbox-row">
+            <input type="checkbox" id="oftenUsedInput" />
+            <span>Often used ⭐ (keep this near the top)</span>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="hardToMakeInput" />
+            <span>Hard to make 🔥 (just a visual reminder)</span>
+          </div>
+        </div>
+        <div class="wizard-footer">
+          <button class="btn secondary" id="wizardBackBtn">← Back</button>
+          <button class="btn primary" id="wizardNextBtn">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grocery / Meal Detail -->
+  <div class="overlay" id="groceryOverlay">
+    <div class="overlay-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="title" id="groceryTitle"></div>
+          <button class="icon-btn secondary" id="closeGroceryBtn">✕ Close</button>
+        </div>
+        <div style="font-size:0.85rem; opacity:0.8; margin-bottom:6px;" id="groceryMeta"></div>
+        <div style="font-size:0.9rem; margin-bottom:8px;" id="groceryDesc"></div>
+        <div style="font-weight:600; margin-bottom:4px;">Grocery list</div>
+        <div class="grocery-list" id="groceryList"></div>
+        <div class="wizard-footer" style="margin-top:12px;">
+          <button class="btn secondary" id="printBtn">🖨️ Print</button>
+          <span style="font-size:0.78rem; opacity:0.7;">You can also press Ctrl+P to print.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trash Overlay -->
+  <div class="overlay" id="trashOverlay">
+    <div class="overlay-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="title">Recently deleted (30 days)</div>
+          <button class="icon-btn secondary" id="closeTrashBtn">✕ Close</button>
+        </div>
+        <div class="meal-list" id="trashList"></div>
+        <div style="font-size:0.8rem; opacity:0.6; margin-top:6px;" id="trashEmptyHint">
+          Nothing in trash. Deleted meals stay here for 30 days.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirm -->
+  <div class="overlay" id="confirmOverlay">
+    <div class="overlay-content">
+      <div class="card">
+        <div class="title" style="margin-bottom:8px;">Delete this meal?</div>
+        <div style="font-size:0.9rem; opacity:0.8; margin-bottom:12px;">
+          Are you sure you want to delete this meal? You can restore it from the trash for 30 days.
+        </div>
+        <div class="wizard-footer">
+          <button class="btn secondary" id="cancelDeleteBtn">Cancel</button>
+          <button class="btn primary danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cozyMeals_v1';
+
+    let meals = [];
+    let currentFilter = 'All';
+    let wizardStep = 0;
+    let editingMealId = null;
+    let pendingDeleteId = null;
+    let toastTimeout = null;
+    let wizardIngredients = [];
+
+    const mealListEl = document.getElementById('mealList');
+    const emptyHintEl = document.getElementById('emptyHint');
+    const categoryChipsEl = document.getElementById('categoryChips');
+
+    const wizardOverlay = document.getElementById('wizardOverlay');
+    const groceryOverlay = document.getElementById('groceryOverlay');
+    const trashOverlay = document.getElementById('trashOverlay');
+    const confirmOverlay = document.getElementById('confirmOverlay');
+
+    const wizardTitleEl = document.getElementById('wizardTitle');
+    const mealNameInput = document.getElementById('mealNameInput');
+    const mealDescInput = document.getElementById('mealDescInput');
+    const mealCategoryInput = document.getElementById('mealCategoryInput');
+    const ingredientInput = document.getElementById('ingredientInput');
+    const ingredientPills = document.getElementById('ingredientPills');
+    const oftenUsedInput = document.getElementById('oftenUsedInput');
+    const hardToMakeInput = document.getElementById('hardToMakeInput');
+
+    const wizardStepEls = [
+      document.getElementById('wizardStep0'),
+      document.getElementById('wizardStep1'),
+      document.getElementById('wizardStep2'),
+    ];
+    const tabEls = document.querySelectorAll('.tab');
+    const wizardBackBtn = document.getElementById('wizardBackBtn');
+    const wizardNextBtn = document.getElementById('wizardNextBtn');
+    const openWizardBtn = document.getElementById('openWizardBtn');
+    const closeWizardBtn = document.getElementById('closeWizardBtn');
+
+    const groceryTitleEl = document.getElementById('groceryTitle');
+    const groceryMetaEl = document.getElementById('groceryMeta');
+    const groceryDescEl = document.getElementById('groceryDesc');
+    const groceryListEl = document.getElementById('groceryList');
+    const closeGroceryBtn = document.getElementById('closeGroceryBtn');
+    const printBtn = document.getElementById('printBtn');
+
+    const trashBtn = document.getElementById('trashBtn');
+    const trashListEl = document.getElementById('trashList');
+    const trashEmptyHintEl = document.getElementById('trashEmptyHint');
+    const closeTrashBtn = document.getElementById('closeTrashBtn');
+
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toastText');
+
+    function loadMeals() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        meals = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        meals = [];
+      }
+      purgeOldDeleted();
+    }
+
+    function saveMeals() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(meals));
+    }
+
+    function purgeOldDeleted() {
+      const now = Date.now();
+      const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+      meals = meals.filter(m => !m.deletedAt || (now - m.deletedAt) <= THIRTY_DAYS);
+      saveMeals();
+    }
+
+    function showToast(msg) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.add('visible');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.classList.remove('visible');
+      }, 2200);
+    }
+
+    function renderCategoryChips() {
+      const cats = ['All', 'Beef', 'Chicken', 'Pork', 'Pasta', 'Dessert', 'Misc'];
+      categoryChipsEl.innerHTML = '';
+      cats.forEach(cat => {
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (cat === currentFilter ? ' active' : '');
+        chip.textContent = cat;
+        chip.onclick = () => {
+          currentFilter = cat;
+          renderMeals();
+        };
+        categoryChipsEl.appendChild(chip);
+      });
+    }
+
+    function renderMeals() {
+      const visibleMeals = meals
+        .filter(m => !m.deletedAt)
+        .filter(m => currentFilter === 'All' || m.category === currentFilter)
+        .sort((a, b) => {
+          if (a.oftenUsed && !b.oftenUsed) return -1;
+          if (!a.oftenUsed && b.oftenUsed) return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+      mealListEl.innerHTML = '';
+      if (visibleMeals.length === 0) {
+        emptyHintEl.style.display = 'block';
+      } else {
+        emptyHintEl.style.display = 'block';
+        emptyHintEl.textContent = 'Tap a meal to see its grocery list.';
+      }
+
+      visibleMeals.forEach(meal => {
+        const item = document.createElement('div');
+        item.className = 'meal-item';
+
+        const main = document.createElement('div');
+        main.className = 'meal-main';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'meal-name';
+        nameEl.textContent = meal.name;
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'meal-meta';
+        metaEl.textContent = meal.category;
+
+        const icons = document.createElement('div');
+        icons.className = 'meal-icons';
+        if (meal.oftenUsed) {
+          const star = document.createElement('span');
+          star.textContent = '⭐';
+          icons.appendChild(star);
+        }
+        if (meal.hardToMake) {
+          const fire = document.createElement('span');
+          fire.textContent = '🔥';
+          icons.appendChild(fire);
+        }
+
+        metaEl.appendChild(icons);
+
+        main.appendChild(nameEl);
+        main.appendChild(metaEl);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.innerHTML = '×';
+        deleteBtn.onclick = (e) => {
+          e.stopPropagation();
+          pendingDeleteId = meal.id;
+          confirmOverlay.classList.add('visible');
+        };
+
+        item.appendChild(main);
+        item.appendChild(deleteBtn);
+
+        item.onclick = () => openGrocery(meal.id);
+
+        mealListEl.appendChild(item);
+      });
+    }
+
+    function openWizard(editId = null) {
+      editingMealId = editId;
+      wizardStep = 0;
+      wizardIngredients = [];
+      ingredientPills.innerHTML = '';
+      oftenUsedInput.checked = false;
+      hardToMakeInput.checked = false;
+
+      if (editId) {
+        const meal = meals.find(m => m.id === editId);
+        if (!meal) return;
+        wizardTitleEl.textContent = 'Edit Meal';
+        mealNameInput.value = meal.name;
+        mealDescInput.value = meal.description || '';
+        mealCategoryInput.value = meal.category || 'Misc';
+        wizardIngredients = meal.ingredients ? [...meal.ingredients] : [];
+        renderIngredientPills();
+        oftenUsedInput.checked = !!meal.oftenUsed;
+        hardToMakeInput.checked = !!meal.hardToMake;
+      } else {
+        wizardTitleEl.textContent = 'New Meal';
+        mealNameInput.value = '';
+        mealDescInput.value = '';
+        mealCategoryInput.value = 'Beef';
+      }
+
+      updateWizardStep();
+      wizardOverlay.classList.add('visible');
+    }
+
+    function closeWizard() {
+      wizardOverlay.classList.remove('visible');
+    }
+
+    function updateWizardStep() {
+      wizardStepEls.forEach((el, idx) => {
+        el.style.display = idx === wizardStep ? 'block' : 'none';
+      });
+      tabEls.forEach(tab => {
+        const step = Number(tab.dataset.step);
+        tab.classList.toggle('active', step === wizardStep);
+      });
+
+      wizardBackBtn.style.visibility = wizardStep === 0 ? 'hidden' : 'visible';
+      wizardNextBtn.textContent = wizardStep === 2 ? 'Save meal' : 'Next →';
+    }
+
+    function addIngredientFromInput() {
+      const raw = ingredientInput.value.trim();
+      if (!raw) return;
+      wizardIngredients.push(raw);
+      ingredientInput.value = '';
+      renderIngredientPills();
+    }
+
+    function renderIngredientPills() {
+      ingredientPills.innerHTML = '';
+      wizardIngredients.forEach((ing, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'pill';
+        pill.textContent = ing;
+        const remove = document.createElement('span');
+        remove.textContent = '×';
+        remove.title = 'Remove';
+        remove.onclick = () => {
+          wizardIngredients.splice(idx, 1);
+          renderIngredientPills();
+        };
+        pill.appendChild(remove);
+        ingredientPills.appendChild(pill);
+      });
+    }
+
+    function saveMealFromWizard() {
+      const name = mealNameInput.value.trim();
+      if (!name) {
+        showToast('Please add a meal name.');
+        wizardStep = 0;
+        updateWizardStep();
+        return;
+      }
+
+      const desc = mealDescInput.value.trim();
+      const category = mealCategoryInput.value || 'Misc';
+      const oftenUsed = !!oftenUsedInput.checked;
+      const hardToMake = !!hardToMakeInput.checked;
+
+      if (editingMealId) {
+        const idx = meals.findIndex(m => m.id === editingMealId);
+        if (idx !== -1) {
+          meals[idx] = {
+            ...meals[idx],
+            name,
+            description: desc,
+            category,
+            ingredients: [...wizardIngredients],
+            oftenUsed,
+            hardToMake,
+          };
+        }
+      } else {
+        const id = 'meal_' + Date.now() + '_' + Math.random().toString(16).slice(2);
+        meals.push({
+          id,
+          name,
+          description: desc,
+          category,
+          ingredients: [...wizardIngredients],
+          oftenUsed,
+          hardToMake,
+          deletedAt: null,
+        });
+      }
+
+      saveMeals();
+      renderMeals();
+      closeWizard();
+      showToast('Meal saved to list ✨');
+    }
+
+    function openGrocery(id) {
+      const meal = meals.find(m => m.id === id);
+      if (!meal) return;
+      groceryTitleEl.textContent = meal.name;
+      const icons = [];
+      if (meal.oftenUsed) icons.push('⭐ Often used');
+      if (meal.hardToMake) icons.push('🔥 Hard to make');
+      groceryMetaEl.textContent = [meal.category, ...icons].join(' • ');
+      groceryDescEl.textContent = meal.description || '';
+      groceryListEl.innerHTML = '';
+
+      const ingredients = meal.ingredients && meal.ingredients.length > 0
+        ? meal.ingredients
+        : ['(No ingredients saved for this meal yet.)'];
+
+      ingredients.forEach(ing => {
+        const row = document.createElement('div');
+        row.className = 'grocery-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        const label = document.createElement('span');
+        label.textContent = ing;
+        row.appendChild(cb);
+        row.appendChild(label);
+        groceryListEl.appendChild(row);
+      });
+
+      groceryOverlay.classList.add('visible');
+    }
+
+    function closeGrocery() {
+      groceryOverlay.classList.remove('visible');
+    }
+
+    function openTrash() {
+      purgeOldDeleted();
+      const deletedMeals = meals.filter(m => m.deletedAt);
+      trashListEl.innerHTML = '';
+      if (deletedMeals.length === 0) {
+        trashEmptyHintEl.style.display = 'block';
+      } else {
+        trashEmptyHintEl.style.display = 'none';
+      }
+
+      deletedMeals
+        .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0))
+        .forEach(meal => {
+          const item = document.createElement('div');
+          item.className = 'meal-item';
+
+          const main = document.createElement('div');
+          main.className = 'meal-main';
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'meal-name';
+          nameEl.textContent = meal.name;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'meal-meta';
+          const date = new Date(meal.deletedAt);
+          metaEl.textContent = `Deleted ${date.toLocaleDateString()}`;
+
+          main.appendChild(nameEl);
+          main.appendChild(metaEl);
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '6px';
+
+          const restoreBtn = document.createElement('button');
+          restoreBtn.className = 'icon-btn';
+          restoreBtn.textContent = 'Restore';
+          restoreBtn.onclick = () => {
+            meal.deletedAt = null;
+            saveMeals();
+            renderMeals();
+            openTrash();
+            showToast('Meal restored.');
+          };
+
+          const deleteForeverBtn = document.createElement('button');
+          deleteForeverBtn.className = 'icon-btn danger';
+          deleteForeverBtn.textContent = 'Delete forever';
+          deleteForeverBtn.onclick = () => {
+            meals = meals.filter(m => m.id !== meal.id);
+            saveMeals();
+            renderMeals();
+            openTrash();
+            showToast('Meal deleted permanently.');
+          };
+
+          actions.appendChild(restoreBtn);
+          actions.appendChild(deleteForeverBtn);
+
+          item.appendChild(main);
+          item.appendChild(actions);
+
+          trashListEl.appendChild(item);
+        });
+
+      trashOverlay.classList.add('visible');
+    }
+
+    function closeTrash() {
+      trashOverlay.classList.remove('visible');
+    }
+
+    function confirmDelete() {
+      if (!pendingDeleteId) return;
+      const meal = meals.find(m => m.id === pendingDeleteId);
+      if (meal) {
+        meal.deletedAt = Date.now();
+        saveMeals();
+        renderMeals();
+        showToast('Meal moved to trash.');
+      }
+      pendingDeleteId = null;
+      confirmOverlay.classList.remove('visible');
+    }
+
+    function cancelDelete() {
+      pendingDeleteId = null;
+      confirmOverlay.classList.remove('visible');
+    }
+
+    openWizardBtn.onclick = () => openWizard();
+    closeWizardBtn.onclick = closeWizard;
+    wizardBackBtn.onclick = () => {
+      if (wizardStep > 0) {
+        wizardStep--;
+        updateWizardStep();
+      }
+    };
+    wizardNextBtn.onclick = () => {
+      if (wizardStep < 2) {
+        wizardStep++;
+        updateWizardStep();
+      } else {
+        saveMealFromWizard();
+      }
+    };
+
+    tabEls.forEach(tab => {
+      tab.onclick = () => {
+        const step = Number(tab.dataset.step);
+        wizardStep = step;
+        updateWizardStep();
+      };
+    });
+
+    ingredientInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addIngredientFromInput();
+      }
+    });
+    ingredientInput.addEventListener('input', (e) => {
+      if (e.target.value.includes(',')) {
+        const parts = e.target.value.split(',');
+        const first = parts[0].trim();
+        if (first) {
+          wizardIngredients.push(first);
+        }
+        e.target.value = parts.slice(1).join(',').trim();
+        renderIngredientPills();
+      }
+    });
+
+    closeGroceryBtn.onclick = closeGrocery;
+    printBtn.onclick = () => window.print();
+
+    trashBtn.onclick = openTrash;
+    closeTrashBtn.onclick = closeTrash;
+
+    confirmDeleteBtn.onclick = confirmDelete;
+    cancelDeleteBtn.onclick = cancelDelete;
+
+    [wizardOverlay, groceryOverlay, trashOverlay, confirmOverlay].forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          if (overlay === wizardOverlay) closeWizard();
+          if (overlay === groceryOverlay) closeGrocery();
+          if (overlay === trashOverlay) closeTrash();
+          if (overlay === confirmOverlay) cancelDelete();
+        }
+      });
+    });
+
+    loadMeals();
+    renderCategoryChips();
+    renderMeals();
+  </script>
+</body>
+</html>
