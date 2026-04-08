@@ -159,6 +159,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      margin-left: 6px;
     }
 
     .delete-btn {
@@ -238,6 +239,22 @@
       box-shadow: 0 10px 24px rgba(0,0,0,0.12);
       transform: translateY(-1px);
       font-weight: 600;
+    }
+
+    #mainTabs .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px 0;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.6);
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    #mainTabs .tab.active {
+      background: #fff;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
     }
 
     .field {
@@ -456,10 +473,26 @@
           <button class="icon-btn" id="trashBtn">🗑️ Trash</button>
         </div>
       </div>
-      <div class="category-chips" id="categoryChips"></div>
-      <div class="meal-list" id="mealList"></div>
-      <div style="font-size:0.8rem; opacity:0.6; margin-top:6px;" id="emptyHint">
-        No meals yet. Tap “Add Meal” to start her cozy menu.
+
+      <div class="tabs" id="mainTabs">
+        <div class="tab active" data-main="meals">Meals</div>
+        <div class="tab" data-main="plan">2‑Week Plan</div>
+      </div>
+
+      <div id="mealsTab">
+        <div class="category-chips" id="categoryChips"></div>
+        <div class="meal-list" id="mealList"></div>
+        <div style="font-size:0.8rem; opacity:0.6; margin-top:6px;" id="emptyHint">
+          No meals yet. Tap “Add Meal” to start her cozy menu.
+        </div>
+      </div>
+
+      <div id="planTab" style="display:none;">
+        <button class="icon-btn danger" id="resetPlanBtn">Reset Meal Plan</button>
+        <div class="meal-list" id="planList" style="margin-top:10px;"></div>
+        <button class="btn primary" id="generatePlanGroceriesBtn" style="margin-top:12px;">
+          Generate Grocery List
+        </button>
       </div>
     </div>
   </div>
@@ -550,6 +583,20 @@
     </div>
   </div>
 
+  <!-- 2-Week Plan Grocery Overlay -->
+  <div class="overlay" id="planGroceryOverlay">
+    <div class="overlay-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="title">2‑Week Grocery List</div>
+          <button class="icon-btn secondary" id="closePlanGroceryBtn">✕ Close</button>
+        </div>
+        <div id="planGroceryList"></div>
+        <button class="btn secondary" id="printPlanGroceriesBtn" style="margin-top:12px;">🖨️ Print</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Trash Overlay -->
   <div class="overlay" id="trashOverlay">
     <div class="overlay-content">
@@ -587,7 +634,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'cozyMeals_v1';
+    const STORAGE_KEY = 'cozyMeals_v2';
 
     let meals = [];
     let currentFilter = 'All';
@@ -605,6 +652,7 @@
     const groceryOverlay = document.getElementById('groceryOverlay');
     const trashOverlay = document.getElementById('trashOverlay');
     const confirmOverlay = document.getElementById('confirmOverlay');
+    const planGroceryOverlay = document.getElementById('planGroceryOverlay');
 
     const wizardTitleEl = document.getElementById('wizardTitle');
     const mealNameInput = document.getElementById('mealNameInput');
@@ -620,7 +668,7 @@
       document.getElementById('wizardStep1'),
       document.getElementById('wizardStep2'),
     ];
-    const tabEls = document.querySelectorAll('.tab');
+    const tabEls = document.querySelectorAll('.tabs:not(#mainTabs) .tab');
     const wizardBackBtn = document.getElementById('wizardBackBtn');
     const wizardNextBtn = document.getElementById('wizardNextBtn');
     const openWizardBtn = document.getElementById('openWizardBtn');
@@ -643,6 +691,16 @@
 
     const toastEl = document.getElementById('toast');
     const toastTextEl = document.getElementById('toastText');
+
+    const mainTabs = document.querySelectorAll('#mainTabs .tab');
+    const mealsTab = document.getElementById('mealsTab');
+    const planTab = document.getElementById('planTab');
+    const planListEl = document.getElementById('planList');
+    const resetPlanBtn = document.getElementById('resetPlanBtn');
+    const generatePlanGroceriesBtn = document.getElementById('generatePlanGroceriesBtn');
+    const planGroceryListEl = document.getElementById('planGroceryList');
+    const closePlanGroceryBtn = document.getElementById('closePlanGroceryBtn');
+    const printPlanGroceriesBtn = document.getElementById('printPlanGroceriesBtn');
 
     function loadMeals() {
       try {
@@ -702,6 +760,7 @@
       mealListEl.innerHTML = '';
       if (visibleMeals.length === 0) {
         emptyHintEl.style.display = 'block';
+        emptyHintEl.textContent = 'No meals yet. Tap “Add Meal” to start her cozy menu.';
       } else {
         emptyHintEl.style.display = 'block';
         emptyHintEl.textContent = 'Tap a meal to see its grocery list.';
@@ -749,8 +808,22 @@
           confirmOverlay.classList.add('visible');
         };
 
+        const planCheckbox = document.createElement('input');
+        planCheckbox.type = 'checkbox';
+        planCheckbox.checked = !!meal.inPlan;
+        planCheckbox.style.transform = 'scale(1.2)';
+        planCheckbox.style.marginLeft = '10px';
+        planCheckbox.title = 'Add to Plan';
+        planCheckbox.onclick = (e) => {
+          e.stopPropagation();
+          meal.inPlan = planCheckbox.checked;
+          saveMeals();
+          renderPlanTab();
+        };
+
         item.appendChild(main);
         item.appendChild(deleteBtn);
+        item.appendChild(planCheckbox);
 
         item.onclick = () => openGrocery(meal.id);
 
@@ -869,11 +942,13 @@
           oftenUsed,
           hardToMake,
           deletedAt: null,
+          inPlan: false
         });
       }
 
       saveMeals();
       renderMeals();
+      renderPlanTab();
       closeWizard();
       showToast('Meal saved to list ✨');
     }
@@ -954,6 +1029,7 @@
             meal.deletedAt = null;
             saveMeals();
             renderMeals();
+            renderPlanTab();
             openTrash();
             showToast('Meal restored.');
           };
@@ -965,6 +1041,7 @@
             meals = meals.filter(m => m.id !== meal.id);
             saveMeals();
             renderMeals();
+            renderPlanTab();
             openTrash();
             showToast('Meal deleted permanently.');
           };
@@ -990,8 +1067,10 @@
       const meal = meals.find(m => m.id === pendingDeleteId);
       if (meal) {
         meal.deletedAt = Date.now();
+        meal.inPlan = false;
         saveMeals();
         renderMeals();
+        renderPlanTab();
         showToast('Meal moved to trash.');
       }
       pendingDeleteId = null;
@@ -1001,6 +1080,56 @@
     function cancelDelete() {
       pendingDeleteId = null;
       confirmOverlay.classList.remove('visible');
+    }
+
+    function renderPlanTab() {
+      const selected = meals.filter(m => m.inPlan && !m.deletedAt);
+      planListEl.innerHTML = '';
+
+      selected.forEach(meal => {
+        const item = document.createElement('div');
+        item.className = 'meal-item';
+
+        const main = document.createElement('div');
+        main.className = 'meal-main';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'meal-name';
+        nameEl.textContent = meal.name;
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'meal-meta';
+        metaEl.textContent = meal.category;
+
+        const icons = document.createElement('div');
+        icons.className = 'meal-icons';
+        if (meal.oftenUsed) {
+          const star = document.createElement('span');
+          star.textContent = '⭐';
+          icons.appendChild(star);
+        }
+        if (meal.hardToMake) {
+          const fire = document.createElement('span');
+          fire.textContent = '🔥';
+          icons.appendChild(fire);
+        }
+
+        metaEl.appendChild(icons);
+        main.appendChild(nameEl);
+        main.appendChild(metaEl);
+
+        item.appendChild(main);
+        planListEl.appendChild(item);
+      });
+
+      if (selected.length === 0) {
+        const hint = document.createElement('div');
+        hint.style.fontSize = '0.8rem';
+        hint.style.opacity = '0.6';
+        hint.style.marginTop = '6px';
+        hint.textContent = 'No meals in the 2‑week plan yet. Check “Add to Plan” on meals to include them.';
+        planListEl.appendChild(hint);
+      }
     }
 
     openWizardBtn.onclick = () => openWizard();
@@ -1055,20 +1184,86 @@
     confirmDeleteBtn.onclick = confirmDelete;
     cancelDeleteBtn.onclick = cancelDelete;
 
-    [wizardOverlay, groceryOverlay, trashOverlay, confirmOverlay].forEach(overlay => {
+    [wizardOverlay, groceryOverlay, trashOverlay, confirmOverlay, planGroceryOverlay].forEach(overlay => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) {
           if (overlay === wizardOverlay) closeWizard();
           if (overlay === groceryOverlay) closeGrocery();
           if (overlay === trashOverlay) closeTrash();
           if (overlay === confirmOverlay) cancelDelete();
+          if (overlay === planGroceryOverlay) planGroceryOverlay.classList.remove('visible');
         }
       });
     });
 
+    mainTabs.forEach(tab => {
+      tab.onclick = () => {
+        mainTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        if (tab.dataset.main === 'meals') {
+          mealsTab.style.display = 'block';
+          planTab.style.display = 'none';
+        } else {
+          mealsTab.style.display = 'none';
+          planTab.style.display = 'block';
+          renderPlanTab();
+        }
+      };
+    });
+
+    resetPlanBtn.onclick = () => {
+      meals.forEach(m => m.inPlan = false);
+      saveMeals();
+      renderMeals();
+      renderPlanTab();
+      showToast('Meal plan reset.');
+    };
+
+    generatePlanGroceriesBtn.onclick = () => {
+      const selected = meals.filter(m => m.inPlan && !m.deletedAt);
+      planGroceryListEl.innerHTML = '';
+
+      if (selected.length === 0) {
+        const msg = document.createElement('div');
+        msg.style.fontSize = '0.9rem';
+        msg.style.opacity = '0.7';
+        msg.textContent = 'No meals in the plan yet.';
+        planGroceryListEl.appendChild(msg);
+      } else {
+        selected.forEach(meal => {
+          const title = document.createElement('div');
+          title.style.fontWeight = '600';
+          title.style.marginTop = '10px';
+          title.textContent = meal.name;
+          planGroceryListEl.appendChild(title);
+
+          const ingredients = meal.ingredients && meal.ingredients.length > 0
+            ? meal.ingredients
+            : ['(No ingredients saved for this meal yet.)'];
+
+          ingredients.forEach(ing => {
+            const row = document.createElement('div');
+            row.className = 'grocery-item';
+            row.textContent = ing;
+            planGroceryListEl.appendChild(row);
+          });
+        });
+      }
+
+      planGroceryOverlay.classList.add('visible');
+    };
+
+    closePlanGroceryBtn.onclick = () => {
+      planGroceryOverlay.classList.remove('visible');
+    };
+
+    printPlanGroceriesBtn.onclick = () => window.print();
+
     loadMeals();
     renderCategoryChips();
     renderMeals();
+    renderPlanTab();
   </script>
 </body>
 </html>
